@@ -110,3 +110,12 @@ a.btn{display:block;text-align:center;text-decoration:none}
 /* Ambulancia simulada pedida por el doctor */
 .msg.ambulancia{border:2px solid var(--bad);background:var(--warn-bg);color:var(--ink);font-weight:600}
 #amb .btn.sos{min-width:64px;min-height:64px;border-radius:50%;font-size:1.6rem}
+/* Reloj Google Pixel Watch (lecturas en vivo desde la base) */
+.reloj-cab{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.reloj-cab .k{margin:0}
+.reloj-fc{display:flex;align-items:baseline;gap:6px;color:var(--bad)}
+.reloj-fc strong{font-size:2.6rem;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.reloj-fc strong.alerta{color:var(--bad)}
+.reloj-fc small{color:var(--mute)}
+.lista-nube .fuente{font-size:.72rem;color:var(--pri);font-weight:600}
+.seccion{font-size:.95rem;margin:16px 0 6px}

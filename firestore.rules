@@ -82,7 +82,7 @@ service cloud.firestore {
                                    'giroscopioX', 'giroscopioY', 'giroscopioZ', 'fuente', 'fechaCaptura', 'idLocal',
                                    'pacienteId', 'alertas', 'fecha'])
             && entero(d.frecuenciaCardiaca, 30, 220)
-            && d.temperatura is number && d.temperatura >= 30 && d.temperatura <= 43
+            && (d.temperatura == null || (d.temperatura is number && d.temperatura >= 30 && d.temperatura <= 43))   // el Pixel Watch no la mide
             && (d.spo2 == null || entero(d.spo2, 0, 100))      // SpO2 opcional: un wearable BLE estándar no lo mide
             && entero(d.bateria, 0, 100)
             && d.pasos is int && d.pasos >= 0 && d.calorias is int && d.calorias >= 0

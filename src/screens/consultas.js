@@ -7,6 +7,8 @@ import { toast } from '../services/toast.js';
 import { MSG } from '../config.js';
 import { ESTADO_SOS, textoEstado, signosDe, mensajeAmbulancia } from '../models/emergencia.js';
 import { esc, fmtHora, fmtDate } from '../util.js';
+import { mountTarjetaReloj } from './tarjetaReloj.js';
+import { fuenteTexto, signosTexto, actividadTexto } from '../models/lectura.js';
 
 const token = () => getSession()?.token;
 
@@ -46,6 +48,7 @@ function conversacion(el, user, pacienteId) {
   el.innerHTML = `
     <a href="#/consultas" class="btn-link volver">← Consultas</a>
     <section class="card urgente" id="emg" hidden></section>
+    <section id="reloj"></section>
     <section class="card" id="med" hidden></section>
     <section class="card sos-card" id="amb">
       <div><span class="k">¿Necesita traslado urgente?</span><strong>Solicitar una ambulancia</strong>
@@ -91,9 +94,9 @@ function conversacion(el, user, pacienteId) {
     try {
       const m = await api.ultimaMedicion(pacienteId, token()), box = el.querySelector('#med');
       box.hidden = !m;
-      if (m) box.innerHTML = `<span class="k">Última medición · ${fmtDate(m.fecha)}</span>
-        <strong id="med-signos">FC ${m.frecuenciaCardiaca} bpm · SpO₂ ${m.spo2} % · ${m.temperatura} °C</strong>
-        <span class="muted small">${m.pasos} pasos · ${esc(m.actividad)}${m.alertas?.length ? ` · <b>${esc(m.alertas.join(', '))}</b>` : ''}</span>`;
+      if (m) box.innerHTML = `<span class="k">Última medición · ${fmtDate(m.fechaCaptura ?? m.fecha)} · ${esc(fuenteTexto(m))}</span>
+        <strong id="med-signos">${esc(signosTexto(m))}</strong>
+        <span class="muted small">${esc(actividadTexto(m))}${m.alertas?.length ? ` · <b>${esc(m.alertas.join(', '))}</b>` : ''}</span>`;
     } catch { /* sin permiso o sin conexión: no se muestra */ }
   };
 
@@ -112,10 +115,11 @@ function conversacion(el, user, pacienteId) {
     } finally { setTimeout(() => { btn.disabled = false; }, 5000); }
   });
 
+  const offReloj = mountTarjetaReloj(el.querySelector('#reloj'), { pacienteId });   // lo que manda su Pixel Watch, en vivo
   let vivo = true;   // si se sale antes de que responda el servidor, no se monta el chat
   emergencia().then((c) => {
     if (c && vivo) offChat = mountChat(el.querySelector('#chat'), { pacienteId, user, titulo: c.paciente });
   });
   const timer = setInterval(emergencia, 5000);
-  return () => { vivo = false; offChat(); clearInterval(timer); };
+  return () => { vivo = false; offChat(); offReloj(); clearInterval(timer); };
 }

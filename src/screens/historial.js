@@ -4,6 +4,8 @@ import { subscribe } from '../services/store.js';
 import { getSession } from '../services/auth.js';
 import { MSG } from '../config.js';
 import { fmt, fmtDate, esc } from '../util.js';
+import { escucharLecturas } from '../services/lecturasNube.js';
+import { fuenteTexto, signosTexto, actividadTexto } from '../models/lectura.js';
 
 const resumen = (m) => [
   m.wearable && `FC ${m.wearable.heartRate ?? '--'} · SpO₂ ${m.wearable.spo2 ?? '--'} · ${m.wearable.temperature ?? '--'} °C`,
@@ -20,6 +22,9 @@ export const PAGINA = 100;
 
 export function mount(el) {
   el.innerHTML = `
+    <h2 class="seccion">Guardadas en la base (reloj y teléfono)</h2>
+    <ul class="list lista-nube" id="nube"><li class="muted">Cargando…</li></ul>
+    <h2 class="seccion">En este teléfono</h2>
     <button class="btn" id="sync">Enviar pendientes</button>
     <p class="muted small" id="msg" aria-live="polite"></p>
     <ul class="list" id="ls"></ul>
@@ -66,6 +71,22 @@ export function mount(el) {
     } catch { msg.textContent = MSG.error; msg.className = 'error small'; }
     load();
   });
+  // Lo que ya está en la base, en vivo: incluye las lecturas del reloj Pixel Watch, que no pasan por este teléfono.
+  const nube = el.querySelector('#nube');
+  const offNube = escucharLecturas({
+    limite: 20,
+    alCambiar: (lista) => {
+      nube.innerHTML = lista.length ? lista.map((m) => `
+        <li><div><b>${fmtDate(m.fechaCaptura ?? m.fecha)}</b>
+          <span class="fuente">${esc(fuenteTexto(m))}</span>
+          <span class="muted small">${esc(signosTexto(m))}${actividadTexto(m) ? ' · ' + esc(actividadTexto(m)) : ''}</span>
+          ${m.alertas?.length ? `<span class="error small">${esc(m.alertas.join(', '))}</span>` : ''}</div>
+          <span class="tag ok">En la base</span></li>`).join('')
+        : '<li class="muted">Todavía no hay lecturas guardadas.</li>';
+    },
+    alError: () => { nube.innerHTML = '<li class="error small">No se pudieron consultar las lecturas guardadas.</li>'; }
+  });
   load();
-  return subscribe((k) => k === 'monitor' && load());
+  const off = subscribe((k) => k === 'monitor' && load());
+  return () => { off(); offNube(); };
 }

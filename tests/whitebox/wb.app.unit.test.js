@@ -82,7 +82,7 @@ describe('M1 validateMedicionRequest (validación)', () => {
   });
   test('C14 objeto vacío -> acumula todos los errores (no se detiene en el primero)', () => {
     const e = validateMedicionRequest({});
-    assert.deepEqual(e, ['frecuenciaCardiaca requerido', 'temperatura requerido', 'bateria requerido', 'pasos inválido', 'calorias inválido', 'actividad requerida']);
+    assert.deepEqual(e, ['frecuenciaCardiaca requerido', 'bateria requerido', 'pasos inválido', 'calorias inválido', 'actividad requerida']);   // temperatura y SpO2 son opcionales (Pixel Watch)
   });
   test('C15 excepción: entrada null lanza TypeError (el método no protege contra null)', () => {
     assert.throws(() => validateMedicionRequest(null), TypeError);
@@ -91,7 +91,7 @@ describe('M1 validateMedicionRequest (validación)', () => {
     const m = createMeasurement({ userId: 2, gyroscope: { x: 0, y: 0, z: 0 }, phoneSteps: 10, activity: 'caminando' });
     const req = toMedicionRequest(m);
     assert.equal(req.spo2, null);
-    assert.deepEqual(validateMedicionRequest(req), ['frecuenciaCardiaca requerido', 'temperatura requerido', 'bateria requerido']);
+    assert.deepEqual(validateMedicionRequest(req), ['frecuenciaCardiaca requerido', 'bateria requerido']);
   });
 });
 

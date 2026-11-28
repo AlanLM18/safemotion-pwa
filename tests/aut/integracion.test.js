@@ -141,3 +141,45 @@ describe('AUT-06 · Persistencia: el registro guarda los datos (IndexedDB → Sp
     assert.equal(await docFirestore(`usuarios/${u.id}/mediciones/${m.id}`), null);
   });
 });
+
+describe('AUT-07 · Reloj Google Pixel Watch → Firestore → app y backend', () => {
+  // El reloj escribe por la API REST de Firestore con el token del paciente, igual que wearable_widget (api_service.dart).
+  const sesionReloj = async (cuenta) => {
+    const r = await fetch(`http://${fb.emulador.auth}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=emulador`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: cuenta.correo, password: cuenta.password, returnSecureToken: true })
+    });
+    return r.json();
+  };
+  const lecturaReloj = (uid, id, extra = {}) => ({
+    fields: {
+      frecuenciaCardiaca: { integerValue: '118' }, temperatura: { nullValue: null }, spo2: { nullValue: null },
+      pasos: { integerValue: '340' }, calorias: { integerValue: '14' }, actividad: { stringValue: 'caminando' }, bateria: { integerValue: '81' },
+      giroscopioX: { nullValue: null }, giroscopioY: { nullValue: null }, giroscopioZ: { nullValue: null },
+      fuente: { stringValue: 'reloj' }, fechaCaptura: { stringValue: new Date().toISOString() }, idLocal: { stringValue: id },
+      pacienteId: { stringValue: uid }, alertas: { arrayValue: { values: [{ stringValue: 'Frecuencia cardiaca alta' }] } },
+      fecha: { timestampValue: new Date().toISOString() }, ...extra
+    }
+  });
+  const escribir = (token, uid, id, cuerpo) => fetch(`http://${fb.emulador.firestore}/v1/projects/${fb.config.projectId}/databases/(default)/documents/usuarios/${uid}/mediciones?documentId=${id}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(cuerpo) });
+
+  test('I11 la lectura del reloj sin temperatura ni SpO2 la aceptan las reglas, no se duplica y el backend la devuelve', async () => {
+    const s = await sesionReloj(cuentas.juan);
+    const id = `w-prueba-${Date.now()}`;
+    assert.equal((await escribir(s.idToken, s.localId, id, lecturaReloj(s.localId, id))).status, 200);
+    assert.equal((await escribir(s.idToken, s.localId, id, lecturaReloj(s.localId, id))).status, 409, 'el reintento del reloj no duplica');
+    const { token } = await real.login('0000');
+    const m = (await real.historial(token, 50)).find((x) => x.id === id);
+    assert.ok(m, 'Spring devuelve la lectura del reloj');
+    assert.equal(m.frecuenciaCardiaca, 118);
+    assert.equal(m.temperatura, null);
+    assert.equal(m.fuente, 'reloj');
+  });
+  test('I12 las reglas siguen rechazando lo inválido del reloj: temperatura fuera de rango o escribir en otro paciente', async () => {
+    const s = await sesionReloj(cuentas.juan);
+    const id = `w-prueba-${Date.now()}`;
+    assert.equal((await escribir(s.idToken, s.localId, id, lecturaReloj(s.localId, id, { temperatura: { doubleValue: 50 } }))).status, 403);
+    const id2 = `w-prueba-${Date.now()}b`;
+    assert.equal((await escribir(s.idToken, cuentas.maria.uid, id2, lecturaReloj(cuentas.maria.uid, id2))).status, 403);
+  });
+});

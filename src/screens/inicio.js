@@ -6,11 +6,14 @@ import * as monitor from '../services/monitor.js';
 import { evaluarAlertas } from '../models/alerts.js';
 import { abrirSOS } from './sos.js';
 import { esc, fmtDate } from '../util.js';
+import { mountTarjetaReloj } from './tarjetaReloj.js';
+import { enLinea } from '../models/lectura.js';
 
 export function mount(el, { user }) {
   el.innerHTML = `
     <p class="hello">Hola, ${esc(user.nombre)}</p>
     <div id="alert" class="banner" role="status" hidden></div>
+    ${user.rol === 'usuario' ? '<section id="reloj"></section>' : ''}
     ${user.rol === 'usuario' ? `<div class="acciones" id="alert-acc" hidden>
       <a class="btn" href="#/doctor?alerta=1">Hablar con un doctor</a>
       <button class="btn sos" id="sos" type="button">SOS</button>
@@ -30,6 +33,8 @@ export function mount(el, { user }) {
     <button class="btn ghost" id="chk">Consultar información</button>
     <p class="muted small" id="out" aria-live="polite">${FIREBASE ? `Firebase · proyecto ${esc(FIREBASE.projectId)}` : MOCK ? 'Sin URL' : esc(API_BASE_URL)}</p>`;
   const $ = (id) => el.querySelector('#' + id);
+  let reloj = null;   // última lectura del Pixel Watch (llega en vivo desde la base)
+  const offReloj = user.rol === 'usuario' ? mountTarjetaReloj($('reloj'), { alCambiar: (m) => { reloj = m; paint(); } }) : () => {};
   const contar = () => measurementsDao.obtenerTodos(user.id).then((l) => { $('n').textContent = l.length; });
 
   const paint = () => {
@@ -39,10 +44,12 @@ export function mount(el, { user }) {
     $('mst').textContent = m.running ? 'Activo · cada 5 s' : 'Detenido';
     $('mres').textContent = [m.lastResult, m.lastSync && `Último envío: ${fmtDate(m.lastSync)}`].filter(Boolean).join(' · ');
     $('mon').textContent = m.running ? 'Detener monitoreo' : 'Iniciar monitoreo';
-    const alertas = evaluarAlertas(w.connected ? w : null);
+    const alertas = evaluarAlertas(w.connected ? w : null).map((a) => a.tipo);
+    // Las alertas del reloj también habilitan "Hablar con un doctor" y SOS (la tarjeta del reloj ya las muestra)
+    const delReloj = reloj && enLinea(reloj) ? (reloj.alertas ?? []) : [];
     $('alert').hidden = !alertas.length;
-    $('alert').textContent = alertas.map((a) => a.tipo).join(' · ');
-    if ($('alert-acc')) $('alert-acc').hidden = !alertas.length;
+    $('alert').textContent = alertas.join(' · ');
+    if ($('alert-acc')) $('alert-acc').hidden = !(alertas.length || delReloj.length);
   };
 
   $('sos')?.addEventListener('click', () => abrirSOS());
@@ -60,8 +67,9 @@ export function mount(el, { user }) {
   });
 
   contar(); paint();
-  return subscribe((k) => {
+  const off = subscribe((k) => {
     if (['wearable', 'gyro', 'activity', 'monitor'].includes(k)) paint();
     if (k === 'monitor') contar();
   });
+  return () => { off(); offReloj(); };
 }

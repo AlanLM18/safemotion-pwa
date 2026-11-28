@@ -65,7 +65,8 @@ export function toMedicionRequest(m) {
 // Validar antes de enviar (Práctica 6): lo que no pasa aquí lo rechazaría Spring Boot con 400.
 // SpO₂ es opcional: un wearable BLE estándar no tiene servicio de oxigenación (CP-21). Si viene, se valida su rango;
 // si no viene, la lectura se guarda sin ese dato (nunca como 0 %, que dispararía una alerta falsa).
-export const OPCIONALES = ['spo2'];
+// Opcionales: un wearable BLE estándar no mide SpO2, y el Google Pixel Watch no entrega temperatura ni SpO2.
+export const OPCIONALES = ['spo2', 'temperatura'];
 
 export function validateMedicionRequest(r) {
   const errors = [];

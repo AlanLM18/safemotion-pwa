@@ -98,12 +98,14 @@ await caso('API-08', 'ManejadorErrores (HttpMessageNotReadable)', 'POST /api/med
   exigir(r.status === 400 && !/trace|Exception|\.java/.test(r.text), `HTTP ${r.status} ${r.text.slice(0, 100)}`);
   return `HTTP ${r.status}, cuerpo: ${r.text}`;
 });
-await caso('API-09', 'Solicitudes.Medicion (@Max 220, @NotNull)', 'FC = 300 y temperatura omitida', '400 con el campo que falló', async () => {
+await caso('API-09', 'Solicitudes.Medicion (@Max 220, @NotNull)', 'FC = 300; batería omitida; temperatura omitida (Pixel Watch)', '400, 400 y 201', async () => {
   const a = await http('POST', '/api/mediciones', { token: juan.token, body: medicion({ frecuenciaCardiaca: 300 }) });
-  const { temperatura, ...sinTemp } = medicion();
-  const b = await http('POST', '/api/mediciones', { token: juan.token, body: sinTemp });
-  exigir(a.status === 400 && b.status === 400, `HTTP ${a.status}/${b.status}`);
-  return `HTTP ${a.status} "${a.json.error}" · HTTP ${b.status} "${b.json.error}"`;
+  const { bateria, ...sinBateria } = medicion();
+  const b = await http('POST', '/api/mediciones', { token: juan.token, body: sinBateria });
+  const { temperatura, ...sinTemp } = medicion();   // el reloj no tiene sensor de temperatura: se acepta sin ella
+  const c = await http('POST', '/api/mediciones', { token: juan.token, body: sinTemp });
+  exigir(a.status === 400 && b.status === 400 && c.status === 201, `HTTP ${a.status}/${b.status}/${c.status}`);
+  return `HTTP ${a.status} "${a.json.error}" · HTTP ${b.status} "${b.json.error}" · sin temperatura HTTP ${c.status}`;
 });
 await caso('API-10', 'Solicitudes.Login (@Pattern \\d{4})', 'PIN "12" y "\' OR \'1\'=\'1"', '400 (no llega a Firebase)', async () => {
   const a = await http('POST', '/api/auth/login', { body: { pin: '12' } });

@@ -9,7 +9,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
 import {
-  getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, getDocsFromServer, updateDoc, query, where, orderBy, limit, runTransaction, serverTimestamp
+  getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, getDocsFromServer, updateDoc, query, where, orderBy, limit, runTransaction, serverTimestamp, onSnapshot
 } from 'firebase/firestore';
 import { ApiError } from './api.js';
 import { validateMedicionRequest } from '../models/measurement.js';
@@ -132,6 +132,19 @@ export function createFirebaseApi({ config, emulador = null, nombre = '[DEFAULT]
       const u = await yo();
       const s = await ejecutar(() => getDocs(query(collection(db, 'usuarios', u.id, 'mediciones'), orderBy('fecha', 'desc'), limit(limite))));
       return s.docs.map((d) => ({ ...datos(d), fecha: iso(d.data().fecha), usuario: u }));
+    },
+
+    // Lecturas en tiempo real (las del reloj llegan cada 5 s): Firestore avisa en cuanto se guarda una nueva.
+    // pacienteId null = las del usuario en sesión. Devuelve la función para dejar de escuchar.
+    escucharMediciones(pacienteId, limite, alCambiar, alError) {
+      let off = null, cancelado = false;
+      yo().then((u) => {
+        if (cancelado) return;
+        const q = query(collection(db, 'usuarios', String(pacienteId ?? u.id), 'mediciones'), orderBy('fecha', 'desc'), limit(limite));
+        off = onSnapshot(q, (s) => alCambiar(s.docs.map((d) => ({ ...datos(d), fecha: iso(d.data({ serverTimestamps: 'estimate' }).fecha) }))),
+          (e) => alError?.(errorDeFirebase(e)));
+      }).catch((e) => alError?.(e));
+      return () => { cancelado = true; off?.(); };
     },
 
     async ultimaMedicion(pacienteId) {
