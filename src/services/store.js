@@ -6,7 +6,11 @@ const state = {
   steps: { count: 0 },
   activity: { current: 'reposo' },
   wearable: { heartRate: null, temperature: null, spo2: null, steps: null, calories: null, battery: null, connected: false, simulated: false },
-  monitor: { running: false, lastSync: null, lastResult: null }
+  monitor: { running: false, lastSync: null, lastResult: null },
+  // Reloj Google Pixel Watch: lecturas recientes que llegan en vivo desde la base (la más nueva primero)
+  reloj: { cargado: false, lista: [], ultima: null, error: null },
+  // Detección de caídas con los sensores del teléfono
+  caidas: { activa: false, permiso: null, error: null }
 };
 const listeners = new Set();
 

@@ -8,6 +8,7 @@ import { MSG } from '../config.js';
 import { ESTADO_SOS, textoEstado, signosDe, mensajeAmbulancia } from '../models/emergencia.js';
 import { esc, fmtHora, fmtDate } from '../util.js';
 import { mountTarjetaReloj } from './tarjetaReloj.js';
+import { mountReportes } from './reportes.js';
 import { fuenteTexto, signosTexto, actividadTexto } from '../models/lectura.js';
 
 const token = () => getSession()?.token;
@@ -55,6 +56,8 @@ function conversacion(el, user, pacienteId) {
         <p class="muted small" id="amb-msg">El paciente recibe el aviso en este chat (simulación).</p></div>
       <button class="btn sos" id="ambulancia" type="button" aria-label="Solicitar ambulancia">🚑</button>
     </section>
+    <details class="card reportes-doctor"><summary><strong>Reportes diarios del reloj</strong><span class="muted small">Análisis de la frecuencia cardiaca por día</span></summary>
+      <div id="reportes" class="stack"></div></details>
     <div id="chat"></div>`;
   let offChat = () => {}, sosActual = null, nombrePaciente = 'el paciente';
 
@@ -116,10 +119,11 @@ function conversacion(el, user, pacienteId) {
   });
 
   const offReloj = mountTarjetaReloj(el.querySelector('#reloj'), { pacienteId });   // lo que manda su Pixel Watch, en vivo
+  const offReportes = mountReportes(el.querySelector('#reportes'), { pacienteId, vacio: 'El reloj de este paciente todavía no ha enviado reportes.' });
   let vivo = true;   // si se sale antes de que responda el servidor, no se monta el chat
   emergencia().then((c) => {
     if (c && vivo) offChat = mountChat(el.querySelector('#chat'), { pacienteId, user, titulo: c.paciente });
   });
   const timer = setInterval(emergencia, 5000);
-  return () => { vivo = false; offChat(); offReloj(); clearInterval(timer); };
+  return () => { vivo = false; offChat(); offReloj(); offReportes(); clearInterval(timer); };
 }

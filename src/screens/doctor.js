@@ -10,6 +10,7 @@ import { mensajeDeAlerta } from '../models/chat.js';
 import { MOCK } from '../config.js';
 import { textoEstado } from '../models/emergencia.js';
 import { fmtDate, esc } from '../util.js';
+import { enLinea } from '../models/lectura.js';
 
 export function mount(el, { user, params }) {
   el.innerHTML = `
@@ -21,9 +22,12 @@ export function mount(el, { user, params }) {
     ${MOCK ? '<p class="muted small">Modo simulado: responde un asistente automático que no receta medicamentos. Con la base compartida contesta el médico real desde su dispositivo.</p>' : ''}
     <div id="chat"></div>`;
 
-  const w = getState().wearable;
-  const alertas = evaluarAlertas(w.connected ? w : null);
-  const inicial = params.get('alerta') && alertas.length ? mensajeDeAlerta(alertas, w) : null;
+  // La alerta puede venir del reloj Pixel Watch (en línea) o de un wearable Bluetooth conectado
+  const { wearable: w, reloj } = getState();
+  const delReloj = reloj.ultima && enLinea(reloj.ultima) && reloj.ultima.alertas?.length ? reloj.ultima : null;
+  const alertas = delReloj ? delReloj.alertas.map((tipo) => ({ tipo })) : evaluarAlertas(w.connected ? w : null);
+  const signos = delReloj ? { heartRate: delReloj.frecuenciaCardiaca } : w;
+  const inicial = params.get('alerta') && alertas.length ? mensajeDeAlerta(alertas, signos) : null;
   if (params.get('alerta')) history.replaceState(null, '', '#/doctor');   // al recargar no se reenvía
 
   const estado = async () => {

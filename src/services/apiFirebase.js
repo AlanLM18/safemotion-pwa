@@ -147,6 +147,20 @@ export function createFirebaseApi({ config, emulador = null, nombre = '[DEFAULT]
       return () => { cancelado = true; off?.(); };
     },
 
+    // Reportes diarios que arma el reloj (usuarios/{uid}/reportesDiarios/{AAAA-MM-DD}), del más reciente al más viejo.
+    escucharReportes(pacienteId, limite, alCambiar, alError) {
+      let off = null, cancelado = false;
+      yo().then((u) => {
+        if (cancelado) return;
+        const q = query(collection(db, 'usuarios', String(pacienteId ?? u.id), 'reportesDiarios'), orderBy('fecha', 'desc'), limit(limite));
+        off = onSnapshot(q, (s) => alCambiar(s.docs.map((d) => {
+          const r = datos(d);
+          return { ...r, primeraLectura: r.primeraLectura ? iso(r.primeraLectura) : null, ultimaLectura: r.ultimaLectura ? iso(r.ultimaLectura) : null, actualizado: r.actualizado ? iso(r.actualizado) : null };
+        })), (e) => alError?.(errorDeFirebase(e)));
+      }).catch((e) => alError?.(e));
+      return () => { cancelado = true; off?.(); };
+    },
+
     async ultimaMedicion(pacienteId) {
       await yo();
       const s = await ejecutar(() => getDocs(query(collection(db, 'usuarios', String(pacienteId), 'mediciones'), orderBy('fecha', 'desc'), limit(1))));

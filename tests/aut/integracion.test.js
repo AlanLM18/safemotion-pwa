@@ -182,4 +182,26 @@ describe('AUT-07 · Reloj Google Pixel Watch → Firestore → app y backend', (
     const id2 = `w-prueba-${Date.now()}b`;
     assert.equal((await escribir(s.idToken, cuentas.maria.uid, id2, lecturaReloj(cuentas.maria.uid, id2))).status, 403);
   });
+
+  test('I13 reporte diario del reloj: el paciente lo crea y actualiza; cerrado ya no cambia; otro paciente no puede; el doctor lo lee', async () => {
+    const s = await sesionReloj(cuentas.juan);
+    const dia = '2026-11-28';
+    const url = (uid) => `http://${fb.emulador.firestore}/v1/projects/${fb.config.projectId}/databases/(default)/documents/usuarios/${uid}/reportesDiarios/${dia}`;
+    const n = (v) => (v == null ? { nullValue: null } : { integerValue: String(v) });
+    const cuerpo = (uid, final, lecturas) => JSON.stringify({ fields: {
+      fecha: { stringValue: dia }, pacienteId: { stringValue: uid }, dispositivo: { stringValue: 'Google Pixel Watch' },
+      lecturas: n(lecturas), minutosConReloj: n(60), fcPromedio: n(76), fcMin: n(58), fcMax: n(118), fcReposo: n(70),
+      fcPorHora: { arrayValue: { values: Array.from({ length: 24 }, (_, h) => n(h > 7 && h < 21 ? 75 : null)) } },
+      pasos: n(3200), calorias: n(128), alertasAlta: n(2), alertasBaja: n(0), primeraLectura: { nullValue: null }, ultimaLectura: { nullValue: null },
+      final: { booleanValue: final }, actualizado: { timestampValue: new Date().toISOString() } } });
+    const patch = (token, uid, final, lecturas) => fetch(url(uid), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: cuerpo(uid, final, lecturas) });
+    assert.equal((await patch(s.idToken, s.localId, false, 500)).status, 200, 'crear el reporte en curso');
+    assert.equal((await patch(s.idToken, s.localId, true, 720)).status, 200, 'cerrar el día');
+    assert.equal((await patch(s.idToken, s.localId, true, 999)).status, 403, 'un día cerrado ya no cambia');
+    assert.equal((await patch(s.idToken, cuentas.maria.uid, false, 10)).status, 403, 'no se escribe el reporte de otro paciente');
+    const doctora = await sesionReloj(cuentas.ana);
+    const leido = await (await fetch(url(s.localId), { headers: { Authorization: `Bearer ${doctora.idToken}` } })).json();
+    assert.equal(leido.fields.lecturas.integerValue, '720');
+    assert.equal(leido.fields.final.booleanValue, true);
+  });
 });

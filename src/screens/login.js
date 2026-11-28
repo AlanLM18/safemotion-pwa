@@ -11,7 +11,7 @@ const mensajeDe = (ex) => (ex.message === 'Credenciales inválidas' ? MSG.auth
 export function mount(el) {
   el.innerHTML = `
     <div class="brand"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><h1>SafeMotion AI</h1></div>
-    <p class="muted">Ingresa tu PIN para ver tu actividad y conectar tu wearable.</p>
+    <p class="muted">Tu salud en tiempo real con tu reloj. Ingresa tu PIN para continuar.</p>
     <form id="f" class="stack" novalidate>
       <label>PIN de 4 dígitos
         <input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" required class="pin" />

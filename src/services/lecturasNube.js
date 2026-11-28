@@ -28,3 +28,10 @@ export function escucharLecturas({ pacienteId = null, limite = 20, alCambiar, al
   const timer = setInterval(consultar, CONSULTA_MS);
   return () => { vivo = false; clearInterval(timer); };
 }
+
+/** Reportes diarios del reloj (lote por día). Solo existen en Firebase; con la API REST se muestra la lista vacía. */
+export function escucharReportes({ pacienteId = null, limite = 14, alCambiar, alError = () => {} }) {
+  if (!api.firebase) { alCambiar([]); return () => {}; }
+  const off = Promise.resolve(api.escucharReportes(pacienteId, limite, alCambiar, alError));
+  return () => { off.then((f) => typeof f === 'function' && f()).catch(() => {}); };
+}

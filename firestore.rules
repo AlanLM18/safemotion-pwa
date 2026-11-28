@@ -95,6 +95,26 @@ service cloud.firestore {
           && medicionValida(request.resource.data);
         allow update, delete: if false;     // una lectura confirmada no se cambia
       }
+
+      // Reporte diario del reloj (lote por día): el reloj lo actualiza durante el día y lo cierra (final) al terminar.
+      match /reportesDiarios/{dia} {
+        function reporteValido(d) {
+          return d.keys().hasOnly(['fecha', 'pacienteId', 'dispositivo', 'lecturas', 'minutosConReloj', 'fcPromedio', 'fcMin',
+                                   'fcMax', 'fcReposo', 'fcPorHora', 'pasos', 'calorias', 'alertasAlta', 'alertasBaja',
+                                   'primeraLectura', 'ultimaLectura', 'final', 'actualizado'])
+            && d.fecha == dia && d.pacienteId == uid
+            && d.lecturas is int && d.lecturas >= 0
+            && (d.fcPromedio == null || entero(d.fcPromedio, 30, 220))
+            && d.fcPorHora is list && d.fcPorHora.size() == 24
+            && d.final is bool;
+        }
+        allow read: if autenticado() && (request.auth.uid == uid || esClinico());
+        allow create: if autenticado() && request.auth.uid == uid && (esPaciente() || esAdmin()) && reporteValido(request.resource.data);
+        // Se puede actualizar mientras el día no esté cerrado (un reporte final ya no cambia)
+        allow update: if autenticado() && request.auth.uid == uid && (esPaciente() || esAdmin())
+          && resource.data.final == false && reporteValido(request.resource.data);
+        allow delete: if false;
+      }
     }
 
     // Chat del paciente con el personal médico. Recepción solo deja avisos (al canalizar un SOS), sin leer el chat.

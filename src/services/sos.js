@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { getSession, expireSession } from './auth.js';
 import { getState } from './store.js';
 import { datosEmergencia } from '../models/chat.js';
+import { enLinea } from '../models/lectura.js';
 
 function ubicacion(timeout = 5000) {
   return new Promise((resolve) => {
@@ -17,9 +18,11 @@ export async function pedirAyuda() {
   const s = getSession();
   if (!s) throw new Error('Sin sesión');
   const pos = await ubicacion();
-  const w = getState().wearable;
+  const { wearable: w, reloj } = getState();
+  // Signos del wearable Bluetooth si está conectado; si no, el último pulso del reloj Pixel Watch (si es reciente)
+  const r = reloj?.ultima && enLinea(reloj.ultima) ? { heartRate: reloj.ultima.frecuenciaCardiaca, spo2: null, temperature: null } : null;
   try {
-    const e = await api.crearEmergencia(datosEmergencia(w.connected ? w : null, pos), s.token);
+    const e = await api.crearEmergencia(datosEmergencia(w.connected ? w : r, pos), s.token);
     navigator.vibrate?.(400);
     return e;
   } catch (err) {

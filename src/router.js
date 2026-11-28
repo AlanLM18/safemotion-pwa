@@ -15,19 +15,24 @@ import * as monitor from './services/monitor.js';
 import * as sim from './services/wearableSim.js';
 import * as gyro from './services/gyro.js';
 import * as alertWatcher from './services/alertWatcher.js';
+import * as relojEnVivo from './services/relojEnVivo.js';
+import * as caidas from './services/caidas.js';
+import { abrirCaida } from './screens/caida.js';
+import { enLinea } from './models/lectura.js';
 
 const PACIENTE = ['usuario', 'admin'], TODOS = ['usuario', 'admin', 'doctor', 'recepcionista'];
 const routes = {
   '/login':       { screen: login, public: true },
-  '/inicio':      { screen: inicio,      title: 'Inicio',     roles: PACIENTE, icon: 'M3 11l9-8 9 8v10H3z' },
-  '/dispositivo': { screen: dispositivo, title: 'Wearable',   roles: PACIENTE, icon: 'M8 2h8l1 5-1 10H8L7 7zM8 17l1 5h6l1-5' },
-  '/historial':   { screen: historial,   title: 'Historial',  roles: PACIENTE, icon: 'M4 5h16M4 12h16M4 19h10' },
+  '/inicio':      { screen: inicio,      title: 'Inicio',     roles: PACIENTE, icon: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', sinTitulo: true },
+  '/dispositivo': { screen: dispositivo, title: 'Mi reloj',   roles: PACIENTE, icon: 'M8 2h8l1 4v12l-1 4H8l-1-4V6zM12 9v3l2 2' },
+  '/historial':   { screen: historial,   title: 'Historial',  roles: PACIENTE, icon: 'M4 19V9M10 19V5M16 19v-7M22 19H2' },
   '/doctor':      { screen: doctor,      title: 'Doctor',     roles: ['usuario'], icon: 'M4 5h16v11H9l-5 4z' },
   '/recepcion':   { screen: recepcion,   title: 'Recepción',  roles: ['recepcionista', 'admin'], icon: 'M12 3l9 4-9 4-9-4zM5 10v5c0 2 3 4 7 4s7-2 7-4v-5' },
   '/consultas':   { screen: consultas,   title: 'Consultas',  roles: ['doctor', 'admin'], icon: 'M4 4h16v16H4zM4 13h5l1 2h4l1-2h5' },
   '/cuenta':      { screen: cuenta,      title: 'Cuenta',     roles: TODOS, icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' }
 };
-const CHIP = { idle: 'Sin wearable', connecting: 'Conectando', connected: 'Wearable conectado', disconnected: 'Desconectado', error: 'Error BLE', sim: 'Wearable simulado' };
+// Estado del reloj Pixel Watch en el encabezado del paciente
+const chipReloj = ({ reloj }) => (!reloj.cargado ? ['', 'Conectando…'] : reloj.ultima && enLinea(reloj.ultima) ? ['connected', 'Reloj en línea'] : ['error', reloj.ultima ? 'Reloj sin señal' : 'Sin reloj']);
 const INICIO = { doctor: '/consultas', recepcionista: '/recepcion' };
 const inicioDe = (rol) => INICIO[rol] ?? '/inicio';
 
@@ -53,16 +58,20 @@ export function startRouter(root) {
 function render(root, path, params) {
   const r = routes[path];
   if (r.public) {
-    alertWatcher.stop();
+    alertWatcher.stop(); relojEnVivo.stop(); caidas.stop();
     root.innerHTML = '<main class="screen auth"></main>';
     cleanup = r.screen.mount(root.querySelector('main'));
     return;
   }
   const user = getSession().user;
-  if (user.rol === 'usuario') alertWatcher.start();
+  if (user.rol === 'usuario') {
+    alertWatcher.start();
+    relojEnVivo.start();                 // lecturas del Pixel Watch, para todas las pantallas
+    caidas.start(abrirCaida);            // sensores del teléfono siempre activos: detección de caídas
+  }
   root.innerHTML = `
-    <header class="top">
-      <h1>${r.title}</h1>
+    <header class="top ${r.sinTitulo && user.rol === 'usuario' ? 'solo-chip' : ''}">
+      <h1>${r.sinTitulo && user.rol === 'usuario' ? '<span class="logo">SafeMotion</span>' : r.title}</h1>
       <span class="chip" id="chip"></span>
     </header>
     <main class="screen" id="view"></main>
@@ -73,15 +82,11 @@ function render(root, path, params) {
         </a>`).join('')}
     </nav>`;
   const chip = root.querySelector('#chip');
-  const paint = () => {
-    const { ble, wearable } = getState();
-    const s = wearable.simulated && wearable.connected ? 'sim' : ble.status;
-    chip.textContent = CHIP[s]; chip.dataset.s = s;
-  };
+  const paint = () => { const [s, t] = chipReloj(getState()); chip.textContent = t; chip.dataset.s = s; };
   if (user.rol === 'doctor' || user.rol === 'recepcionista') chip.textContent = user.nombre;   // el personal no usa wearable
-  else { paint(); unsubscribe = subscribe((k) => (k === 'ble' || k === 'wearable') && paint()); }
+  else { paint(); unsubscribe = subscribe((k) => k === 'reloj' && paint()); }
   cleanup = r.screen.mount(root.querySelector('#view'), {
     user, params,
-    logout: () => { monitor.stop(); sim.stop(); gyro.stop(); alertWatcher.stop(); logout(); location.hash = '/login'; }
+    logout: () => { monitor.stop(); sim.stop(); gyro.stop(); alertWatcher.stop(); relojEnVivo.stop(); caidas.stop(); logout(); location.hash = '/login'; }
   });
 }

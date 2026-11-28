@@ -42,3 +42,68 @@ test('R5 una medición sin temperatura (Pixel Watch) es válida y no genera aler
   assert.deepEqual(evaluarAlertas({ heartRate: 118, temperature: null, spo2: null }).map((a) => a.tipo), ['Frecuencia cardiaca alta']);
   assert.deepEqual(validateMedicionRequest({ ...req, temperatura: 44 }), ['temperatura fuera de rango (30-43)']);
 });
+
+// ---------- Detección de caídas con los sensores del teléfono ----------
+import { crearDetectorCaidas, G } from '../src/models/detectorCaidas.js';
+import { analizarReporte, zonaFc, fechaDelReporte, horaPico, duracionTexto } from '../src/models/reporte.js';
+
+// Simula muestras a 50 Hz: [ms, g, giro rad/s]
+function simular(tramos) {
+  const caidas = [];
+  const d = crearDetectorCaidas((c) => caidas.push(c));
+  let t = 0;
+  for (const [duracion, g, giro] of tramos) {
+    for (let i = 0; i < duracion; i += 20, t += 20) { d.giro(giro, 0, 0, t); d.acel(0, 0, g * G, t); }
+  }
+  return caidas;
+}
+
+test('R6 caída real: caída libre + golpe fuerte + giro brusco + quieto en el suelo → se detecta', () => {
+  const c = simular([[1000, 1, 0], [300, 0.2, 4], [60, 3.2, 5], [3000, 1, 0]]);
+  assert.equal(c.length, 1);
+  assert.ok(c[0].impactoG >= 3 && c[0].giro >= 3);
+});
+test('R7 golpe sin giro (teléfono que cae plano sobre la mesa) → NO es caída', () => {
+  assert.equal(simular([[1000, 1, 0], [300, 0.2, 0.5], [60, 3.2, 0.5], [3000, 1, 0]]).length, 0);
+});
+test('R8 golpe con giro pero la persona sigue moviéndose (se levantó) → NO es caída', () => {
+  const mov = Array.from({ length: 30 }, (_, i) => [100, i % 2 ? 1.6 : 0.5, 1]);
+  assert.equal(simular([[1000, 1, 0], [300, 0.2, 4], [60, 3.2, 5], ...mov]).length, 0);
+});
+test('R9 dos caídas seguidas en menos de 30 s solo avisan una vez', () => {
+  const una = [[300, 0.2, 4], [60, 3.2, 5], [3000, 1, 0]];
+  assert.equal(simular([[1000, 1, 0], ...una, [2000, 1, 0], ...una]).length, 1);
+});
+
+// ---------- Reporte diario ----------
+const reporte = (extra = {}) => ({ fecha: '2026-11-28', lecturas: 720, fcPromedio: 78, fcMin: 61, fcMax: 118, fcReposo: 72, pasos: 3200, calorias: 128,
+  alertasAlta: 0, alertasBaja: 0, fcPorHora: Array.from({ length: 24 }, (_, h) => (h >= 8 && h <= 20 ? 70 + h : null)), final: false, ...extra });
+
+test('R10 zonas de frecuencia con los mismos límites de las alertas', () => {
+  assert.equal(zonaFc(44), 'baja'); assert.equal(zonaFc(72), 'normal'); assert.equal(zonaFc(105), 'elevada'); assert.equal(zonaFc(111), 'alta'); assert.equal(zonaFc(null), 'sin-dato');
+});
+test('R11 análisis de un día normal: reposo dentro de lo normal, rango, hora pico y avance de pasos', () => {
+  const a = analizarReporte(reporte());
+  assert.equal(a.estado, 'bien');
+  assert.equal(a.titulo, 'Día sin alertas');
+  assert.match(a.puntos[0], /72 bpm, dentro de lo normal/);
+  assert.ok(a.puntos.some((p) => /entre 61 y 118 bpm/.test(p)));
+  assert.ok(a.puntos.some((p) => /20:00 \(90 bpm/.test(p)));
+  assert.ok(a.puntos.some((p) => /53 % de la meta/.test(p)));
+});
+test('R12 un día con pulso alto queda marcado para atención', () => {
+  const a = analizarReporte(reporte({ alertasAlta: 3 }));
+  assert.equal(a.estado, 'atencion');
+  assert.equal(a.titulo, '3 alertas');
+  assert.ok(a.puntos.some((p) => /3 lectura\(s\) con el pulso por arriba de 110/.test(p)));
+  assert.equal(analizarReporte({ lecturas: 0 }).estado, 'sin-datos');
+});
+test('R13 fechas y duraciones legibles', () => {
+  const hoy = new Date(2026, 10, 28, 15);
+  assert.equal(fechaDelReporte('2026-11-28', hoy), 'Hoy');
+  assert.equal(fechaDelReporte('2026-11-27', hoy), 'Ayer');
+  assert.match(fechaDelReporte('2026-11-20', hoy), /20 de noviembre/);
+  assert.equal(duracionTexto(45), '45 min');
+  assert.equal(duracionTexto(135), '2 h 15 min');
+  assert.equal(horaPico([null, 80, 95, 60]), 2);
+});
