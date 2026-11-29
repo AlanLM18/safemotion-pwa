@@ -37,6 +37,10 @@ export function mountReportes(caja, { pacienteId = null, vacio = 'Tu reloj todav
       caja.innerHTML = lista.length ? lista.map((r, i) => tarjeta(r, i === 0)).join('')
         : `<div class="vacio-ilustrado">${icono(ICONOS.reporte)}<p>${esc(vacio)}</p></div>`;
     },
-    alError: () => { caja.innerHTML = '<p class="error small">No se pudieron consultar los reportes. Revisa tu conexión.</p>'; }
+    // 403: todavía no hay permiso de leer reportes (p. ej. reglas sin publicar): para el usuario es lo mismo que no tener reportes
+    alError: (e) => {
+      caja.innerHTML = e?.status === 403 ? `<div class="vacio-ilustrado">${icono(ICONOS.reporte)}<p>${esc(vacio)}</p></div>`
+        : '<p class="error small">No se pudieron consultar los reportes. Revisa tu conexión.</p>';
+    }
   });
 }

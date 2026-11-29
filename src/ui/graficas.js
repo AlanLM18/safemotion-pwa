@@ -59,5 +59,14 @@ export const ICONOS = {
   check: 'M5 12l4 4 10-10',
   x: 'M6 6l12 12M18 6L6 18',
   bluetooth: 'M7 7l10 10-5 4V3l5 4L7 17',
-  actividad: 'M3 12h4l3-8 4 16 3-8h4'
+  actividad: 'M3 12h4l3-8 4 16 3-8h4',
+  gota: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
+  termometro: 'M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0zM12 9v7',
+  usuario: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+  candado: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
+  telefonoLlamar: 'M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z',
+  info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7h.01',
+  salir: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11',
+  flecha: 'M9 6l6 6-6 6',
+  estetoscopio: 'M6 3v6a4 4 0 0 0 8 0V3M10 13v3a5 5 0 0 0 10 0v-2M20 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'
 };

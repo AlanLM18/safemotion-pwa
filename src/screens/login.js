@@ -37,7 +37,7 @@ export function mount(el) {
     btn.disabled = true; btn.textContent = MSG.loading;
     try {
       await login(pin);
-      location.hash = '/inicio';
+      location.hash = '/';   // el router lleva a la pantalla principal de cada rol
     } catch (ex) {
       f.pin.value = '';
       showError(mensajeDe(ex));

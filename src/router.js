@@ -4,7 +4,6 @@
 import { isAuthenticated, getSession, logout } from './services/auth.js';
 import { subscribe, getState } from './services/store.js';
 import * as login from './screens/login.js';
-import * as inicio from './screens/inicio.js';
 import * as dispositivo from './screens/dispositivo.js';
 import * as historial from './screens/historial.js';
 import * as doctor from './screens/doctor.js';
@@ -23,8 +22,8 @@ import { enLinea } from './models/lectura.js';
 const PACIENTE = ['usuario', 'admin'], TODOS = ['usuario', 'admin', 'doctor', 'recepcionista'];
 const routes = {
   '/login':       { screen: login, public: true },
-  '/inicio':      { screen: inicio,      title: 'Inicio',     roles: PACIENTE, icon: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', sinTitulo: true },
-  '/dispositivo': { screen: dispositivo, title: 'Mi reloj',   roles: PACIENTE, icon: 'M8 2h8l1 4v12l-1 4H8l-1-4V6zM12 9v3l2 2' },
+  // Mi reloj es la pantalla principal del paciente (pulso en vivo, signos, actividad, doctor y SOS)
+  '/dispositivo': { screen: dispositivo, title: 'Mi reloj',   roles: PACIENTE, icon: 'M8 2h8l1 4v12l-1 4H8l-1-4V6zM12 9v3l2 2', sinTitulo: true },
   '/historial':   { screen: historial,   title: 'Historial',  roles: PACIENTE, icon: 'M4 19V9M10 19V5M16 19v-7M22 19H2' },
   '/doctor':      { screen: doctor,      title: 'Doctor',     roles: ['usuario'], icon: 'M4 5h16v11H9l-5 4z' },
   '/recepcion':   { screen: recepcion,   title: 'Recepción',  roles: ['recepcionista', 'admin'], icon: 'M12 3l9 4-9 4-9-4zM5 10v5c0 2 3 4 7 4s7-2 7-4v-5' },
@@ -33,8 +32,8 @@ const routes = {
 };
 // Estado del reloj Pixel Watch en el encabezado del paciente
 const chipReloj = ({ reloj }) => (!reloj.cargado ? ['', 'Conectando…'] : reloj.ultima && enLinea(reloj.ultima) ? ['connected', 'Reloj en línea'] : ['error', reloj.ultima ? 'Reloj sin señal' : 'Sin reloj']);
-const INICIO = { doctor: '/consultas', recepcionista: '/recepcion' };
-const inicioDe = (rol) => INICIO[rol] ?? '/inicio';
+const INICIO = { doctor: '/consultas', recepcionista: '/recepcion', admin: '/consultas' };
+const inicioDe = (rol) => INICIO[rol] ?? '/dispositivo';
 
 let cleanup = null, unsubscribe = null;
 
