@@ -10,7 +10,9 @@ const state = {
   // Reloj Google Pixel Watch: lecturas recientes que llegan en vivo desde la base (la más nueva primero)
   reloj: { cargado: false, lista: [], ultima: null, error: null },
   // Detección de caídas con los sensores del teléfono
-  caidas: { activa: false, permiso: null, error: null }
+  caidas: { activa: false, permiso: null, error: null },
+  // SOS del paciente (el vigente o uno atendido hace poco) para mostrarle cómo va
+  sos: { actual: null }
 };
 const listeners = new Set();
 

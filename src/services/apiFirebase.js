@@ -15,7 +15,7 @@ import { ApiError } from './api.js';
 import { validateMedicionRequest } from '../models/measurement.js';
 import { validarMensaje } from '../models/chat.js';
 import { evaluarAlertas } from '../models/alerts.js';
-import { ESTADO_SOS, mensajeCanalizada, mensajeAtendida } from '../models/emergencia.js';
+import { ESTADO_SOS, mensajeCanalizada, mensajeAtendida, sosVigente } from '../models/emergencia.js';
 import { credencialesDePin } from '../models/user.js';
 
 const ESPERA_MS = 10000;
@@ -174,7 +174,8 @@ export function createFirebaseApi({ config, emulador = null, nombre = '[DEFAULT]
         ejecutar(() => getDocs(query(collection(db, 'usuarios'), where('rol', '==', 'usuario')))),
         ejecutar(() => getDocs(collection(db, 'emergencias')))
       ]);
-      const activas = emergencias.docs.map(dtoEmergencia).filter((e) => ACTIVAS.includes(e.estado));
+      // la más reciente primero: si quedó un SOS viejo sin cerrar, el doctor ve el nuevo
+      const activas = emergencias.docs.map(dtoEmergencia).filter((e) => ACTIVAS.includes(e.estado)).sort((a, b) => b.fecha.localeCompare(a.fecha));
       const lista = await Promise.all(pacientes.docs.filter((p) => p.data().habilitado !== false).map(async (p) => {
         const ms = await ejecutar(() => getDocs(query(collection(db, 'conversaciones', p.id, 'mensajes'), orderBy('fecha'))));
         const ultimo = ms.docs.at(-1) && dtoMensaje(ms.docs.at(-1));
@@ -212,7 +213,7 @@ export function createFirebaseApi({ config, emulador = null, nombre = '[DEFAULT]
       // Se consulta al servidor, no a la caché: sin red, una copia vieja diría "ya tienes un SOS abierto" y
       // confirmaría una ayuda que nadie recibió (defecto encontrado en DB-09).
       const propias = await ejecutar(() => getDocsFromServer(query(collection(db, 'emergencias'), where('pacienteId', '==', u.id))));
-      const activa = propias.docs.map(dtoEmergencia).find((e) => ACTIVAS.includes(e.estado));
+      const activa = propias.docs.map(dtoEmergencia).find((e) => sosVigente(e));   // uno viejo (> 6 h) no bloquea uno nuevo
       if (activa) return { ...activa, duplicada: true };
       const ref = doc(collection(db, 'emergencias'));
       const e = {

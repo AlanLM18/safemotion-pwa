@@ -8,7 +8,8 @@ import { enLinea, antiguedadMs, haceTexto } from '../models/lectura.js';
 import { zonaFc, TEXTO_ZONA, META_PASOS } from '../models/reporte.js';
 import { evaluarAlertas } from '../models/alerts.js';
 import { lineaPulso, anillo, icono, ICONOS } from '../ui/graficas.js';
-import { esc } from '../util.js';
+import { esc, fmtHora } from '../util.js';
+import { pasosSos, ESTADO_SOS } from '../models/emergencia.js';
 
 const saludo = (h = new Date().getHours()) => (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches');
 export const iniciales = (n) => String(n ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
@@ -35,6 +36,14 @@ export function mount(el, { user }) {
       <div class="pulso-pie"><span id="pie">Esperando lecturas de tu reloj…</span><span class="bat" id="bat"></span></div>
     </section>
 
+    <section class="acciones-rapidas">
+      <a class="accion" href="#/doctor"><span class="burbuja azul">${icono(ICONOS.chat)}</span><span>Hablar con mi doctor</span></a>
+      <a class="accion" href="#/historial"><span class="burbuja verde">${icono(ICONOS.reporte)}</span><span>Mi reporte de hoy</span></a>
+      <button class="accion" id="sos" type="button"><span class="burbuja roja">${icono(ICONOS.sos)}</span><span>SOS emergencia</span></button>
+    </section>
+
+    <section class="sos-avance" id="sos-av" aria-live="polite" hidden></section>
+
     <button class="alerta-card" id="alerta" type="button" hidden>
       ${icono(ICONOS.sos)}<div><strong id="alerta-t"></strong><span>Toca para hablar con tu doctor ahora.</span></div>
     </button>
@@ -50,12 +59,6 @@ export function mount(el, { user }) {
       <div class="metrica" id="m-pasos"></div>
       <div class="metrica" id="m-kcal"></div>
       <div class="metrica" id="m-act"></div>
-    </section>
-
-    <section class="acciones-rapidas">
-      <a class="accion" href="#/doctor"><span class="burbuja azul">${icono(ICONOS.chat)}</span><span>Hablar con mi doctor</span></a>
-      <a class="accion" href="#/historial"><span class="burbuja verde">${icono(ICONOS.reporte)}</span><span>Mi reporte de hoy</span></a>
-      <button class="accion" id="sos" type="button"><span class="burbuja roja">${icono(ICONOS.sos)}</span><span>SOS emergencia</span></button>
     </section>`;
   const $ = (id) => el.querySelector('#' + id);
 
@@ -102,10 +105,23 @@ export function mount(el, { user }) {
       <span class="k">Actividad</span><small>${esc(act ?? 'Sin dato')}</small>`;
   };
 
+  // Avance del SOS del paciente: recepción lo recibe → lo canaliza con el doctor de turno → el doctor lo atiende
+  const pintarSos = () => {
+    const e = getState().sos.actual, caja = $('sos-av');
+    caja.hidden = !e;
+    if (!e) return;
+    caja.dataset.estado = e.estado;
+    caja.innerHTML = `
+      <div class="sos-cab">${icono(ICONOS.sos)}<div><strong>${e.estado === ESTADO_SOS.ATENDIDA ? 'Tu SOS fue atendido' : 'Tu SOS está en curso'}</strong>
+        <span>Enviado a las ${fmtHora(e.fecha)}</span></div></div>
+      <ol class="pasos-sos">${pasosSos(e).map((p) => `<li class="${p.hecho ? 'hecho' : ''}"><span class="punto"></span><div><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></div></li>`).join('')}</ol>
+      <a class="btn" href="#/doctor">Ir al chat con mi doctor</a>`;
+  };
+
   $('sos').addEventListener('click', () => abrirSOS());
   $('alerta').addEventListener('click', () => { location.hash = '/doctor?alerta=1'; });
-  paint();
+  paint(); pintarSos();
   const timer = setInterval(paint, 5000);   // "hace X s" y en línea / sin señal
-  const off = subscribe((k) => ['reloj', 'wearable'].includes(k) && paint());
+  const off = subscribe((k) => (k === 'sos' ? pintarSos() : ['reloj', 'wearable'].includes(k) && paint()));
   return () => { off(); clearInterval(timer); };
 }

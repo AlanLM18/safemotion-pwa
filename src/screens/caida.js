@@ -3,6 +3,7 @@
 import { pedirAyuda } from '../services/sos.js';
 import { toast } from '../services/toast.js';
 import { MSG } from '../config.js';
+import { actualizarYa } from '../services/sosPaciente.js';
 
 export const ESPERA_S = 60;
 let abierta = null;
@@ -42,8 +43,9 @@ export function abrirCaida({ impactoG, giro } = {}) {
     try {
       const e = await pedirAyuda();
       $('st').textContent = e.duplicada ? 'Ya tenías una solicitud abierta: recepción ya está avisada.'
-        : `Ayuda solicitada${automatico ? ' (no respondiste en 1 minuto)' : ''}: recepción ya la recibió.`;
+        : `Ayuda solicitada${automatico ? ' (no respondiste en 1 minuto)' : ''}: recepción ya la recibió y te canalizará con el doctor de turno.`;
       toast('SOS enviado a recepción', { tipo: 'alerta' });
+      actualizarYa();
       $('ayuda').textContent = 'Ir al chat'; $('ayuda').disabled = false;
       $('ayuda').onclick = () => { cerrar(); location.hash = '/doctor'; };
     } catch {

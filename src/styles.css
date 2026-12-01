@@ -366,3 +366,22 @@ input.pin{letter-spacing:.7em;font-size:1.6rem;text-align:center;padding:16px}
 .ayuda{margin:0;padding:0 16px 14px 70px;font-size:.85rem;color:var(--mute);line-height:1.45}
 .btn.salir{display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;color:var(--bad);border:1.5px solid rgba(251,113,133,.5);box-shadow:none}
 .btn.salir .ico{width:20px;height:20px}
+
+/* Avance del SOS del paciente (Mi reloj) */
+.sos-avance{border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px;border:1px solid rgba(251,113,133,.45);
+  background:linear-gradient(135deg,rgba(225,29,72,.28),rgba(124,58,237,.18)),var(--card);box-shadow:var(--sombra);animation:aparecer .3s ease}
+.sos-avance[data-estado=ATENDIDA]{border-color:rgba(52,211,153,.45);background:linear-gradient(135deg,rgba(5,150,105,.25),rgba(37,99,235,.15)),var(--card)}
+.sos-cab{display:flex;gap:12px;align-items:center}
+.sos-cab>.ico{width:40px;height:40px;padding:8px;border-radius:14px;background:linear-gradient(135deg,#FB7185,#E11D48);color:#fff}
+.sos-avance[data-estado=ATENDIDA] .sos-cab>.ico{background:linear-gradient(135deg,#34D399,#059669)}
+.sos-cab div{display:flex;flex-direction:column}.sos-cab span{font-size:.8rem;color:var(--mute)}
+.pasos-sos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pasos-sos li{display:flex;gap:12px;position:relative;padding-bottom:12px}
+.pasos-sos li:last-child{padding-bottom:0}
+.pasos-sos li:not(:last-child)::after{content:"";position:absolute;left:8px;top:20px;bottom:0;width:2px;background:var(--line)}
+.pasos-sos li.hecho:not(:last-child)::after{background:var(--ok)}
+.pasos-sos .punto{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;margin-top:2px;background:var(--card-solida)}
+.pasos-sos li.hecho .punto{border-color:var(--ok);background:var(--ok);box-shadow:0 0 0 4px var(--ok-suave)}
+.pasos-sos li div{display:flex;flex-direction:column}
+.pasos-sos li small{font-size:.78rem;color:var(--mute)}
+.pasos-sos li:not(.hecho) b{color:var(--mute)}

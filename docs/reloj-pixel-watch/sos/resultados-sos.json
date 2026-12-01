@@ -1,0 +1,48 @@
+{
+  "fecha": "2026-12-01T05:52:42.729Z",
+  "modo": "emulador",
+  "resultados": [
+    {
+      "id": "SOS-01",
+      "nombre": "El paciente pide SOS desde Mi reloj y recibe el mensaje de que recepción lo recibió",
+      "resultado": "Aprobado",
+      "observacion": "\"Ayuda solicitada: recepción ya la recibió y te canalizará con el doctor de turno. Ubicación no disponible.\" · SOS nuevo BfSdwAIM7HlcsdcssLm0 en ABIERTA (el viejo del 05/11 ya no lo bloqueó)",
+      "ms": 952
+    },
+    {
+      "id": "SOS-02",
+      "nombre": "Mi reloj muestra el avance: recepción recibió el SOS",
+      "resultado": "Aprobado",
+      "observacion": "Tarjeta \"Tu SOS está en curso\" con el primer paso marcado",
+      "ms": 647
+    },
+    {
+      "id": "SOS-03",
+      "nombre": "Recepción ve el SOS y lo canaliza con el doctor de turno",
+      "resultado": "Aprobado",
+      "observacion": "Recepción: \"SOS de Juan Pérez canalizado con Dra. Ana Torres\"",
+      "ms": 1837
+    },
+    {
+      "id": "SOS-04",
+      "nombre": "El paciente recibe el aviso \"Recepción te canalizó con Dra. Ana Torres\" y lo ve en Mi reloj y en el chat",
+      "resultado": "Aprobado",
+      "observacion": "Aviso en pantalla, paso 2 marcado en Mi reloj, mensaje de recepción en el chat y estado en Doctor",
+      "ms": 5510
+    },
+    {
+      "id": "SOS-05",
+      "nombre": "La doctora atiende el SOS y el paciente recibe \"Dra. Ana Torres atendió tu SOS\"",
+      "resultado": "Aprobado",
+      "observacion": "ATENDIDA, versión 2; el paciente vio el aviso y los tres pasos completos",
+      "ms": 3204
+    },
+    {
+      "id": "SOS-06",
+      "nombre": "Pedir SOS dos veces seguidas no duplica (dentro de las 6 h)",
+      "resultado": "Aprobado",
+      "observacion": "El segundo devolvió el mismo SOS (duplicada: true): xHsVNneaihMI2IwYkAP8",
+      "ms": 113
+    }
+  ]
+}

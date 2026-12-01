@@ -107,3 +107,28 @@ test('R13 fechas y duraciones legibles', () => {
   assert.equal(duracionTexto(135), '2 h 15 min');
   assert.equal(horaPico([null, 80, 95, 60]), 2);
 });
+
+// ---------- SOS: vigencia de 6 h y avisos al paciente ----------
+import { sosVigente, pasosSos, VIGENCIA_SOS_MS } from '../src/models/emergencia.js';
+import { sosDelPaciente, avisoDeCambio } from '../src/services/sosPaciente.js';
+
+test('R14 un SOS activo de hace más de 6 h ya no bloquea uno nuevo (el del 05/11 que nadie cerró)', () => {
+  const ahora = Date.parse('2026-11-30T12:00:00Z');
+  assert.equal(sosVigente({ estado: 'CANALIZADA', fecha: '2026-11-05T23:26:42Z' }, ahora), false);
+  assert.equal(sosVigente({ estado: 'ABIERTA', fecha: new Date(ahora - 60_000).toISOString() }, ahora), true);
+  assert.equal(sosVigente({ estado: 'ABIERTA', fecha: new Date(ahora - VIGENCIA_SOS_MS - 1).toISOString() }, ahora), false);
+  assert.equal(sosVigente({ estado: 'ATENDIDA', fecha: new Date(ahora).toISOString() }, ahora), false);
+});
+test('R15 el paciente ve los pasos y recibe un aviso en cada cambio: recepción → doctor de turno → atendido', () => {
+  const abierta = { id: 's1', estado: 'ABIERTA', fecha: '2026-11-30T11:59:00Z' };
+  const canalizada = { ...abierta, estado: 'CANALIZADA', canalizadaANombre: 'Dra. Ana Torres' };
+  const atendida = { ...canalizada, estado: 'ATENDIDA', atendidaPor: 'Dra. Ana Torres', fechaAtencion: '2026-11-30T12:05:00Z' };
+  assert.equal(avisoDeCambio(null, abierta), null);   // al enviarlo ya vio "recepción ya la recibió"
+  assert.equal(avisoDeCambio(abierta, canalizada).texto, 'Recepción te canalizó con Dra. Ana Torres');
+  assert.equal(avisoDeCambio(canalizada, atendida).texto, 'Dra. Ana Torres atendió tu SOS');
+  assert.equal(avisoDeCambio(canalizada, canalizada), null);
+  assert.deepEqual(pasosSos(canalizada).map((p) => p.hecho), [true, true, false]);
+  assert.equal(pasosSos(atendida)[2].titulo, 'Atendido por Dra. Ana Torres');
+  const ahora = Date.parse('2026-11-30T12:10:00Z');
+  assert.equal(sosDelPaciente([atendida, { id: 'viejo', estado: 'CANALIZADA', fecha: '2026-11-05T23:26:42Z' }], ahora).id, 's1');
+});

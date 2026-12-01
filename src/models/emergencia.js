@@ -2,6 +2,26 @@
 // ABIERTA -> CANALIZADA -> ATENDIDA. Cada cambio sube "version" (sirve para detectar cambios simultáneos).
 export const ESTADO_SOS = { ABIERTA: 'ABIERTA', CANALIZADA: 'CANALIZADA', ATENDIDA: 'ATENDIDA' };
 
+// Un SOS activo (ABIERTA o CANALIZADA) evita que se cree otro igual, pero solo durante 6 horas: un SOS viejo que
+// nadie cerró no debe impedir que una emergencia nueva llegue a recepción.
+export const VIGENCIA_SOS_MS = 6 * 60 * 60 * 1000;
+export const esActiva = (e) => e?.estado === ESTADO_SOS.ABIERTA || e?.estado === ESTADO_SOS.CANALIZADA;
+export function sosVigente(e, ahora = Date.now()) {
+  if (!esActiva(e)) return false;
+  const t = Date.parse(e.fecha);
+  return Number.isNaN(t) || ahora - t < VIGENCIA_SOS_MS;
+}
+
+/** Pasos del SOS para mostrarle al paciente cómo va: enviado → canalizado con el doctor → atendido. */
+export function pasosSos(e) {
+  const n = e?.estado === ESTADO_SOS.ATENDIDA ? 3 : e?.estado === ESTADO_SOS.CANALIZADA ? 2 : 1;
+  return [
+    { titulo: 'Recepción recibió tu SOS', detalle: 'Te están asignando al doctor de turno', hecho: n >= 1 },
+    { titulo: n >= 2 ? `Canalizado con ${e.canalizadaANombre}` : 'Canalizar con el doctor de turno', detalle: n >= 2 ? 'Tu doctor ya tiene tu caso' : 'En espera', hecho: n >= 2 },
+    { titulo: n >= 3 ? `Atendido por ${e.atendidaPor}` : 'Atención del doctor', detalle: n >= 3 ? 'Sigue sus indicaciones en el chat' : 'En espera', hecho: n >= 3 }
+  ];
+}
+
 export function textoEstado(e) {
   if (!e) return '';
   if (e.estado === ESTADO_SOS.ABIERTA) return 'Recibido en recepción';

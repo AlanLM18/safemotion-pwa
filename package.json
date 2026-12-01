@@ -24,6 +24,7 @@
     "test:e2e:chat": "node tests/e2e.chat.mjs",
     "test:firebase": "npx -y firebase-tools@14 emulators:exec --only auth,firestore --project demo-safemotion \"node --test tests/firebase.reglas.test.js\"",
     "test:firebase:real": "node --test tests/firebase.reglas.test.js",
+    "test:e2e:sos": "npx -y firebase-tools@14 emulators:exec --only auth,firestore --project demo-safemotion \"node tests/e2e.sos.mjs\"",
     "test:e2e:firebase": "npx -y firebase-tools@14 emulators:exec --only auth,firestore --project demo-safemotion --ui \"node tests/e2e.firebase.mjs\"",
     "test:e2e:firebase:real": "node tests/e2e.firebase.mjs",
     "test:wb": "node --test tests/whitebox/wb.app.unit.test.js",

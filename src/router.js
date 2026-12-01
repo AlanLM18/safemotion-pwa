@@ -16,6 +16,7 @@ import * as gyro from './services/gyro.js';
 import * as alertWatcher from './services/alertWatcher.js';
 import * as relojEnVivo from './services/relojEnVivo.js';
 import * as caidas from './services/caidas.js';
+import * as sosPaciente from './services/sosPaciente.js';
 import { abrirCaida } from './screens/caida.js';
 import { enLinea } from './models/lectura.js';
 
@@ -57,7 +58,7 @@ export function startRouter(root) {
 function render(root, path, params) {
   const r = routes[path];
   if (r.public) {
-    alertWatcher.stop(); relojEnVivo.stop(); caidas.stop();
+    alertWatcher.stop(); relojEnVivo.stop(); caidas.stop(); sosPaciente.stop();
     root.innerHTML = '<main class="screen auth"></main>';
     cleanup = r.screen.mount(root.querySelector('main'));
     return;
@@ -67,6 +68,7 @@ function render(root, path, params) {
     alertWatcher.start();
     relojEnVivo.start();                 // lecturas del Pixel Watch, para todas las pantallas
     caidas.start(abrirCaida);            // sensores del teléfono siempre activos: detección de caídas
+    sosPaciente.start();                 // avisos de cómo va su SOS: recepción → doctor de turno → atendido
   }
   root.innerHTML = `
     <header class="top ${r.sinTitulo && user.rol === 'usuario' ? 'solo-chip' : ''}">
@@ -86,6 +88,6 @@ function render(root, path, params) {
   else { paint(); unsubscribe = subscribe((k) => k === 'reloj' && paint()); }
   cleanup = r.screen.mount(root.querySelector('#view'), {
     user, params,
-    logout: () => { monitor.stop(); sim.stop(); gyro.stop(); alertWatcher.stop(); relojEnVivo.stop(); caidas.stop(); logout(); location.hash = '/login'; }
+    logout: () => { monitor.stop(); sim.stop(); gyro.stop(); alertWatcher.stop(); relojEnVivo.stop(); caidas.stop(); sosPaciente.stop(); logout(); location.hash = '/login'; }
   });
 }

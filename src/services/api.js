@@ -5,7 +5,7 @@
 import { API_BASE_URL, API_TIMEOUT_MS, FIREBASE, FIREBASE_EMULADOR } from '../config.js';
 import { validateMedicionRequest } from '../models/measurement.js';
 import { validarMensaje } from '../models/chat.js';
-import { ESTADO_SOS, mensajeCanalizada, mensajeAtendida } from '../models/emergencia.js';
+import { ESTADO_SOS, mensajeCanalizada, mensajeAtendida, sosVigente } from '../models/emergencia.js';
 import { respuestaAsistente, ASISTENTE } from './doctorBot.js';
 
 // datos: cuerpo de la respuesta de error, si lo hay (p. ej. un 409 trae el registro como quedó en la base).
@@ -116,7 +116,7 @@ function createMockApi() {
     nuevoMensaje({ id: 0, nombre: ASISTENTE, rol: 'asistente' }, pacienteId, respuestaAsistente(texto));
   }, 1200);
   const dtoEmergencia = (e) => ({ ...e, paciente: porId(e.pacienteId).nombre });
-  const activaDe = (pacienteId) => at.emergencias.find((e) => e.pacienteId === pacienteId && e.estado !== ESTADO_SOS.ATENDIDA);
+  const activaDe = (pacienteId) => at.emergencias.filter((e) => e.pacienteId === pacienteId && e.estado !== ESTADO_SOS.ATENDIDA).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))[0];
   const emergencia = (id) => { const e = at.emergencias.find((x) => x.id === Number(id)); exigir(e, 404); return e; };
   return {
     mock: true,
@@ -189,7 +189,7 @@ function createMockApi() {
       await sleep(300);
       const u = usuarioDe(token);
       exigir(u.rol === 'usuario', 403);
-      const activa = activaDe(u.id);
+      const activa = at.emergencias.find((e) => e.pacienteId === u.id && sosVigente(dtoEmergencia(e)));   // > 6 h no bloquea
       if (activa) return { ...dtoEmergencia(activa), duplicada: true };
       const e = { id: ++at.seq, pacienteId: u.id, fecha: new Date().toISOString(), ...datos, estado: ESTADO_SOS.ABIERTA,
         canalizadaA: null, canalizadaANombre: null, canalizadaPor: null, fechaCanalizacion: null, atendidaPor: null, fechaAtencion: null, version: 0 };
